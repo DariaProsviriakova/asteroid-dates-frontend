@@ -15,7 +15,7 @@ if (!spec?.openapi || !spec.paths || !spec.components?.schemas) {
   throw new Error('Укажите JSON-документ OpenAPI, а не страницу Swagger UI.');
 }
 
-// Снимок контракта ЛР4 содержит все семь операций каталога.
+// Снимок содержит все HTTP-операции каталога, включая ленту сессии.
 spec.paths = Object.fromEntries(Object.entries(spec.paths).filter(([path]) => /^\/api\/dates(?:\/|$)/.test(path)));
 for (const operations of Object.values(spec.paths)) {
   for (const operation of Object.values(operations)) {

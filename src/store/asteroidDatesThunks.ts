@@ -1,5 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { asteroidDatesApi, dateReadConfig, requestAsteroidDateDeletion } from '../api/dates';
+import { asteroidDatesApi, dateReadConfig, requestAsteroidDateDeletion, requestSessionFeed } from '../api/dates';
 import { apiErrorMessage, apiStatus, isServiceUnavailable } from '../api/errors';
 import type { GetFeedDateParams, PublishDateDto } from '../api/generated/AsteroidDatesApi';
 import { ALLOW_MOCK_FALLBACK, IS_PAGES } from '../deployment';
@@ -24,29 +24,47 @@ function readMockFeed({ id, next }: GetFeedDateParams): DateRead<AsteroidDate | 
   return { data: date ?? null, source: 'mock' };
 }
 
-export const loadPublishedAsteroidDates = datesThunk<DateRead<AsteroidDate[]>, void>(
-  'dates/loadPublishedAsteroidDates', async (_, { getState, signal, rejectWithValue }) => {
+export const DATE_PAGE_SIZE = 24;
+const readMockPage = (filters: DatesFilters, page: number) => {
+  const dates = filterDates(mockDates, filters);
+  return {
+    data: dates.slice((page - 1) * DATE_PAGE_SIZE, page * DATE_PAGE_SIZE),
+    source: 'mock' as const,
+    hasMore: dates.length > page * DATE_PAGE_SIZE,
+  };
+};
+
+export const loadPublishedAsteroidDates = datesThunk<DateRead<AsteroidDate[]> & { hasMore: boolean }, number | undefined>(
+  'dates/loadPublishedAsteroidDates', async (page = 1, { getState, signal, rejectWithValue }) => {
     const { auth, dates: { filters } } = getState();
-    if (IS_PAGES) return { data: filterDates(mockDates, filters), source: 'mock' };
+    if (IS_PAGES) return readMockPage(filters, page);
     const isGuest = auth.status === AUTH_STATUS.GUEST;
     try {
-      const { data } = await asteroidDatesApi.listPublishedDates({ maxMonth: filters.maxMonth }, dateReadConfig(signal, isGuest));
-      return { data: data.data, source: 'backend' };
+      const { data } = await asteroidDatesApi.listPublishedDates({ maxMonth: filters.maxMonth, page, limit: DATE_PAGE_SIZE }, dateReadConfig(signal, isGuest));
+      return { data: data.data, source: 'backend', hasMore: data.hasMore };
     } catch (error) {
       if (ALLOW_MOCK_FALLBACK && isGuest && !signal.aborted && isServiceUnavailable(error)) {
-        return { data: filterDates(mockDates, filters), source: 'mock' };
+        return readMockPage(filters, page);
       }
       return rejectWithValue(apiErrorMessage(error, 'Не удалось загрузить список дат.'));
     }
   },
 );
 
-export const loadAsteroidFeedDate = datesThunk<DateRead<AsteroidDate | null>, GetFeedDateParams>(
+type FeedRead = DateRead<AsteroidDate | null> & { position?: number; nextPosition?: number };
+type FeedQuery = GetFeedDateParams & { sessionPosition?: number };
+
+export const loadAsteroidFeedDate = datesThunk<FeedRead, FeedQuery>(
   'dates/loadAsteroidFeedDate', async (query, { getState, signal, rejectWithValue }) => {
     if (IS_PAGES) return readMockFeed(query);
     const isGuest = getState().auth.status === AUTH_STATUS.GUEST;
     try {
-      const { data } = await asteroidDatesApi.getFeedDate(query, dateReadConfig(signal, isGuest));
+      const { sessionPosition, ...legacyQuery } = query;
+      if (sessionPosition !== undefined) {
+        const { data } = await requestSessionFeed(sessionPosition, isGuest, signal);
+        return { data: data.data[0] ?? null, source: 'backend', position: data.position, nextPosition: data.nextPosition };
+      }
+      const { data } = await asteroidDatesApi.getFeedDate(legacyQuery, dateReadConfig(signal, isGuest));
       return { data: data.data[0] ?? null, source: 'backend' };
     } catch (error) {
       if (apiStatus(error) === 404) return { data: null, source: 'backend' };

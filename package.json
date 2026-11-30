@@ -54,7 +54,8 @@
       "getCurrentDraft",
       "createDraft",
       "publishDraft",
-      "setLike"
+      "setLike",
+      "getSessionFeedDate"
     ]
   }
 }

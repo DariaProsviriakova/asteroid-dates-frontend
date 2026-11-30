@@ -19,8 +19,8 @@ interface DateResource<T> extends RequestState {
 }
 interface AsteroidDatesState {
   filters: DatesFilters;
-  list: DateResource<AsteroidDate[]>;
-  feed: DateResource<AsteroidDate | null>;
+  list: DateResource<AsteroidDate[]> & { hasMore: boolean };
+  feed: DateResource<AsteroidDate | null> & { position?: number; nextPosition?: number };
   draft: DateResource<AsteroidDate | null>;
   mutation: RequestState;
 }
@@ -28,7 +28,7 @@ interface AsteroidDatesState {
 const idle = (): RequestState => ({ status: 'idle', error: null, requestId: null });
 const resource = <T>(data: T): DateResource<T> => ({ ...idle(), data, source: null });
 const initialState = (): AsteroidDatesState => ({
-  filters: { ...DEFAULT_FILTERS }, list: resource([]), feed: resource(null), draft: resource(null), mutation: idle(),
+  filters: { ...DEFAULT_FILTERS }, list: { ...resource([]), hasMore: false }, feed: resource(null), draft: resource(null), mutation: idle(),
 });
 const start = (request: RequestState, requestId: string) => {
   Object.assign(request, { status: 'pending', error: null, requestId });
@@ -61,7 +61,7 @@ const asteroidDatesSlice = createSlice({
     .addCase(loadAsteroidFeedDate.pending, (state, { meta }) => start(state.feed, meta.requestId))
     .addCase(loadAsteroidFeedDate.fulfilled, (state, { meta, payload }) => {
       if (state.feed.requestId !== meta.requestId) return;
-      Object.assign(state.feed, payload);
+      Object.assign(state.feed, { position: undefined, nextPosition: undefined }, payload);
       finish(state.feed);
     })
     .addCase(loadAsteroidFeedDate.rejected, (state, { meta, payload }) => {

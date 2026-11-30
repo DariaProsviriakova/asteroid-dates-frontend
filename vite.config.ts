@@ -26,7 +26,8 @@ export default defineConfig(({ mode, isPreview }) => {
           if (lan) outgoing.setHeader('x-forwarded-proto', 'https');
           const isPublicRead = request.method === 'GET' && /^\/api\/dates(?:\/feed)?(?:\?|$)/.test(request.url ?? '');
           if (isPublicRead && request.headers['x-asteroids-guest'] === '1') outgoing.removeHeader('cookie');
-          outgoing.removeHeader('x-asteroids-guest');
+          const isSessionFeed = /^\/api\/dates\/feed\/session(?:\?|$)/.test(request.url ?? '');
+          if (!isSessionFeed) outgoing.removeHeader('x-asteroids-guest');
         });
         server.on('error', (_error, _request, response) => {
           if (response instanceof ServerResponse && !response.headersSent && !response.writableEnded) {

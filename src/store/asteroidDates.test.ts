@@ -16,14 +16,14 @@ describe('Redux и запросы к каталогу', () => {
     const list = vi.spyOn(asteroidDatesApi, 'listPublishedDates').mockRejectedValue(unavailable);
     const store = createAppStore();
     store.dispatch(maxMonthChanged(5));
-    await store.dispatch(loadPublishedAsteroidDates());
-    expect(list).toHaveBeenLastCalledWith({ maxMonth: 5 }, expect.objectContaining({ headers: { 'X-Asteroids-Guest': '1' } }));
+    await store.dispatch(loadPublishedAsteroidDates(1));
+    expect(list).toHaveBeenLastCalledWith({ maxMonth: 5, page: 1, limit: 24 }, expect.objectContaining({ headers: { 'X-Asteroids-Guest': '1' } }));
     expect(store.getState().dates.list).toMatchObject({ status: 'succeeded', source: 'mock' });
     expect(store.getState().dates.list.data.map(date => date.id)).toEqual([2, 3]);
 
     store.dispatch(signedIn(observer));
     expect(store.getState().auth).toMatchObject({ status: 1, observer });
-    await store.dispatch(loadPublishedAsteroidDates());
+    await store.dispatch(loadPublishedAsteroidDates(1));
     expect(list.mock.lastCall?.[1]).not.toHaveProperty('headers');
     expect(store.getState().dates.list).toMatchObject({ status: 'failed', source: null, data: [] });
   });
@@ -56,7 +56,7 @@ describe('Redux и запросы к каталогу', () => {
     const store = createAppStore();
     store.dispatch(signedIn(observer));
     store.dispatch(maxMonthChanged(5));
-    const pending = store.dispatch(loadPublishedAsteroidDates());
+    const pending = store.dispatch(loadPublishedAsteroidDates(1));
     store.dispatch(signedOut());
     serverFailed();
     await pending;

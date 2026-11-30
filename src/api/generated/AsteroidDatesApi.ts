@@ -45,6 +45,24 @@ export interface AsteroidDateDto {
   isLiked: 0 | 1;
 }
 
+export interface DatePageEnvelopeDto {
+  data: AsteroidDateDto[];
+  /** @example 1 */
+  page: number;
+  /** @example 24 */
+  limit: number;
+  /** @example true */
+  hasMore: boolean;
+}
+
+export interface SessionFeedEnvelopeDto {
+  data: AsteroidDateDto[];
+  /** @example 1 */
+  position: number;
+  /** @example 2 */
+  nextPosition: number;
+}
+
 export interface DateListEnvelopeDto {
   data: AsteroidDateDto[];
 }
@@ -112,6 +130,24 @@ export interface ListPublishedDatesParams {
    * @example 7
    */
   maxMonth?: number;
+  /**
+   * @min 1
+   * @max 1000000
+   */
+  page?: number;
+  /**
+   * @min 1
+   * @max 100
+   */
+  limit?: number;
+}
+
+export interface GetSessionFeedDateParams {
+  /**
+   * @min 1
+   * @max 1000000
+   */
+  position?: number;
 }
 
 export interface GetFeedDateParams {
@@ -324,7 +360,7 @@ export class Api<
       query: ListPublishedDatesParams = {},
       params: RequestParams = {},
     ) =>
-      this.request<DateListEnvelopeDto, void>({
+      this.request<DatePageEnvelopeDto, void>({
         path: `/api/dates`,
         method: "GET",
         query: query,
@@ -367,6 +403,26 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.FormData,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Даты сближения астероидов
+     * @name GetSessionFeedDate
+     * @summary Карточка из случайной ленты текущей сессии
+     * @request GET:/api/dates/feed/session
+     */
+    getSessionFeedDate: (
+      query: GetSessionFeedDateParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<SessionFeedEnvelopeDto, void>({
+        path: `/api/dates/feed/session`,
+        method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),

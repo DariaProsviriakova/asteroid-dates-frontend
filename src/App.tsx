@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Alert } from 'react-bootstrap';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { requestSessionFeed } from './api/dates';
 import { BottomNavbar } from './components/BottomNavbar';
 import { NotFoundState } from './components/NotFoundState';
 import { LoadingState } from './components/ResourceState';
@@ -33,6 +34,13 @@ export function App() {
   const { pathname } = useLocation();
   const dispatch = useAppDispatch();
   const busy = useAppSelector(selectBusy);
+  const isGuest = useAppSelector(state => state.auth.status === AUTH_STATUS.GUEST);
+
+  useEffect(() => {
+    if (!IS_PAGES && (pathname === '/dates' || pathname === '/login')) {
+      void requestSessionFeed(1, isGuest).catch(() => {});
+    }
+  }, [pathname, isGuest]);
   const authError = useAppSelector(state => state.auth.error);
   const mutationError = useAppSelector(state => state.dates.mutation.error);
   const showAuthError = authError && pathname !== '/login';
