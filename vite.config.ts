@@ -35,10 +35,10 @@ export default defineConfig(({ mode, isPreview }) => {
         });
       },
     },
-    '^/s3/': {
+    '^/(?:dates_media|s3)/': {
       target: minio,
       changeOrigin: true,
-      rewrite: path => path.slice(3),
+      rewrite: path => path.replace(/^\/(?:dates_media|s3)(?=\/)/, ''),
       configure(server) {
         server.on('proxyReq', outgoing => {
           // MinIO хранит публичные медиа и не должен получать сессию приложения.

@@ -27,7 +27,7 @@ describe('Локальные медиа по умолчанию', () => {
     expect(resolveMedia('/media/asteroid-hero.png', DEFAULT_IMAGE)).toBe('/media/asteroid-hero.png');
   });
   it('отправляет медиа MinIO через прокси, сохраняя имя объекта', () => {
-    expect(resolveMedia('http://localhost:9000/asteroids-lab/asteroid-day-15.png', DEFAULT_IMAGE)).toBe('/s3/asteroids-lab/asteroid-day-15.png');
+    expect(resolveMedia('http://localhost:9000/asteroids-lab/asteroid-day-15.png', DEFAULT_IMAGE)).toBe('/dates_media/asteroids-lab/asteroid-day-15.png');
   });
   it('содержит демонстрационную запись без обоих медиа', () => {
     expect(mockDates.find(date => date.id === 5)).toMatchObject({ imageUrl: null, videoUrl: null });
